@@ -1,0 +1,34 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "cd ../.. && bun install --frozen-lockfile",
+  "buildCommand": "MODE=development NODE_ENV=production VITE_LOCAL_SERVERS=ALL VITE_LOCAL_BACKEND_ORIGIN=same-origin VITE_LOCAL_ONLY=true VITE_ENABLE_BROWSER_OTEL=false bun run build && mv dist .vercel-macro-build && mkdir dist && mv .vercel-macro-build dist/app",
+  "outputDirectory": "dist",
+  "routes": [
+    {
+      "src": "/app(?:/.*)?",
+      "headers": {
+        "Content-Security-Policy": "connect-src 'self'; form-action 'self';"
+      },
+      "continue": true
+    },
+    {
+      "src": "/",
+      "status": 307,
+      "headers": {
+        "Location": "/app/"
+      }
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/app/(?:assets|web-hosted)/.*",
+      "status": 404
+    },
+    {
+      "src": "/app(?:/.*)?",
+      "dest": "/app/index.html"
+    }
+  ]
+}
