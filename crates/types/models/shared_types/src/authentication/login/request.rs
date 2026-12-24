@@ -28,3 +28,9 @@ pub struct AppleLoginRequest {
     pub id_token: String,
     pub code: String,
 }
+
+#[derive(serde::Serialize, serde::Deserialize, Debug, ToSchema)]
+pub struct OwebLaunchRequest {
+    /// One-time launch token from OWeb App Store handoff (never log).
+    pub launch_token: String,
+}

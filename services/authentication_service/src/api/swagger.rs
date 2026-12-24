@@ -1,4 +1,6 @@
-use shared_types::authentication::login::request::{AppleLoginRequest, PasswordRequest};
+use shared_types::authentication::login::request::{
+    AppleLoginRequest, OwebLaunchRequest, PasswordRequest,
+};
 use system_status_inbound::axum_router::SystemStatusHistory;
 use teams_inbound::axum_router::domain_notice::SendDomainNoticeResponse;
 use teams_inbound::axum_router::get_team_invites::TeamInvitesResponse as TeamTeamInvitesResponse;
@@ -164,6 +166,7 @@ impl Modify for StableTags {
                 login::sso::handler,
                 login::password::handler,
                 login::apple::handler,
+                login::oweb_launch::handler,
 
                 /// /logout
                 logout::handler,
@@ -348,6 +351,7 @@ impl Modify for StableTags {
                         ProfilePictures,
                         UserProfilePicture,
                         AppleLoginRequest,
+                        OwebLaunchRequest,
                         ProfilePictureQueryParams,
                         crate::api::user::put_profile_picture_file::PutProfilePictureFileRequest,
                         crate::api::user::put_profile_picture_file::CreateProfilePictureUploadRequest,
