@@ -1,0 +1,123 @@
+# Coolify: Macro private satellite (ARM64). Paste into a dedicated Nebulis-Cluster
+# service. Build images from pinned MasterSoler/macro ref before deploy.
+# Secrets via Coolify — never commit credentials.
+
+name: macro-satellite
+
+x-macro-rust-image: &macro-rust-image
+  platform: linux/arm64
+  restart: unless-stopped
+  networks:
+    - macro_satellite_internal
+  env_file:
+    - macro-satellite.env
+
+services:
+  postgres:
+    image: postgres:16-bookworm
+    platform: linux/arm64
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: macro
+      POSTGRES_PASSWORD: ${MACRO_SATELLITE_POSTGRES_PASSWORD:?set in Coolify}
+      POSTGRES_DB: macro
+    volumes:
+      - macro_satellite_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U macro -d macro']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - macro_satellite_internal
+
+  redis:
+    image: redis:7-alpine
+    platform: linux/arm64
+    restart: unless-stopped
+    command: ['redis-server', '--save', '60', '1']
+    volumes:
+      - macro_satellite_redis:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    networks:
+      - macro_satellite_internal
+
+  # Build & tag locally, e.g.:
+  # docker build -f docker/Dockerfile --build-arg SERVICE_NAME=authentication_service -t macro-satellite-auth .
+  authentication-service:
+    <<: *macro-rust-image
+    image: macro-satellite-auth:${MACRO_SATELLITE_GIT_SHA:?pin sha}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    expose:
+      - '8080'
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8080/health']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  document-storage-service:
+    <<: *macro-rust-image
+    image: macro-satellite-dss:${MACRO_SATELLITE_GIT_SHA}
+    depends_on:
+      authentication-service:
+        condition: service_healthy
+    expose:
+      - '8080'
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8080/health']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+
+  connection-gateway:
+    <<: *macro-rust-image
+    image: macro-satellite-cgw:${MACRO_SATELLITE_GIT_SHA}
+    depends_on:
+      redis:
+        condition: service_healthy
+    expose:
+      - '8080'
+
+  web:
+    image: macro-satellite-web:${MACRO_SATELLITE_GIT_SHA}
+    platform: linux/arm64
+    restart: unless-stopped
+    expose:
+      - '80'
+    networks:
+      - macro_satellite_internal
+
+  proxy:
+    image: caddy:2-alpine
+    platform: linux/arm64
+    restart: unless-stopped
+    depends_on:
+      - web
+      - authentication-service
+      - document-storage-service
+      - connection-gateway
+    ports:
+      - '${MACRO_SATELLITE_BIND:?host:port}:80'
+    volumes:
+      - ./Caddyfile.satellite:/etc/caddy/Caddyfile:ro
+    networks:
+      - macro_satellite_internal
+
+networks:
+  macro_satellite_internal:
+    driver: bridge
+
+volumes:
+  macro_satellite_pg:
+  macro_satellite_redis:

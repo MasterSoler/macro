@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Signing in…</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+  </head>
+  <body>
+    <p id="status">Signing in…</p>
+    <script>
+      (async () => {
+        const params = new URLSearchParams(location.search);
+        const launchToken = params.get("launch_token");
+        const next = params.get("next") || "/app/home";
+
+        const fail = (message) => {
+          document.getElementById("status").textContent = message;
+        };
+
+        if (!launchToken) {
+          fail("Missing launch token.");
+          return;
+        }
+
+        const authBase =
+          document.documentElement.dataset.authBase || "/auth";
+        const redeemUrl = `${authBase.replace(/\/$/, "")}/login/oweb/launch`;
+
+        try {
+          const res = await fetch(redeemUrl, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ launch_token: launchToken }),
+          });
+
+          if (!res.ok) {
+            fail("Sign-in was refused. Return to OWeb and try again.");
+            return;
+          }
+
+          history.replaceState(null, "", location.pathname);
+          location.replace(next.startsWith("/") ? next : `/${next}`);
+        } catch {
+          fail("Could not reach the sign-in service.");
+        }
+      })();
+    </script>
+  </body>
+</html>
