@@ -14,6 +14,7 @@ pub(in crate::api) mod apple;
 pub(in crate::api) mod password;
 pub(in crate::api) mod passwordless;
 pub(in crate::api) mod sso;
+pub(in crate::api) mod oweb_launch;
 
 pub fn router(state: ApiContext) -> Router<ApiContext> {
     Router::new()
@@ -40,4 +41,8 @@ pub fn router(state: ApiContext) -> Router<ApiContext> {
             post(apple::handler).layer(ServiceBuilder::new().layer(CookieManagerLayer::new())),
         )
         .route("/sso", get(sso::handler))
+        .route(
+            "/oweb/launch",
+            post(oweb_launch::handler).layer(ServiceBuilder::new().layer(CookieManagerLayer::new())),
+        )
 }

@@ -1,0 +1,33 @@
+{
+  auto_https off
+}
+
+:80 {
+  handle /auth/* {
+    uri strip_prefix /auth
+    reverse_proxy authentication-service:8080
+  }
+
+  handle /dss/* {
+    uri strip_prefix /dss
+    reverse_proxy document-storage-service:8080
+  }
+
+  handle /connection-gateway/* {
+    uri strip_prefix /connection-gateway
+    reverse_proxy connection-gateway:8080
+  }
+
+  handle /sso {
+    rewrite * /app/oweb-sso-bridge.html
+    reverse_proxy web:80
+  }
+
+  handle /app/* {
+    reverse_proxy web:80
+  }
+
+  handle {
+    redir /app/ temporary
+  }
+}

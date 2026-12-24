@@ -19,6 +19,7 @@ pub mod team_channels;
 pub mod team_owned_entity_cleanup;
 pub mod token_subjects;
 pub mod user_deletion;
+pub mod oweb_satellite;
 
 pub mod subscription_billing;
 pub mod subscription_plan;
